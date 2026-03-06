@@ -1,0 +1,54 @@
+#Step 1 Select County
+arcpy.management.SelectLayerByAttribute("cb_2018_us_county_500k", "NEW_SELECTION", "STATEFP = '27' And NAME = 'Beltrami'", None)
+#Step 2 Export County Boundary
+arcpy.conversion.ExportFeatures("cb_2018_us_county_500k", r"C:\Users\mi2392pb\OneDrive - Minnesota State\Advanced GIS\A5_MSchoonover\A5_MSchoonover.gdb\AOI_Beltrami", '', "NOT_USE_ALIAS", 'STATEFP "STATEFP" true true false 2 Text 0 0,First,#,cb_2018_us_county_500k,STATEFP,0,2;COUNTYFP "COUNTYFP" true true false 3 Text 0 0,First,#,cb_2018_us_county_500k,COUNTYFP,0,3;COUNTYNS "COUNTYNS" true true false 8 Text 0 0,First,#,cb_2018_us_county_500k,COUNTYNS,0,8;AFFGEOID "AFFGEOID" true true false 14 Text 0 0,First,#,cb_2018_us_county_500k,AFFGEOID,0,14;GEOID "GEOID" true true false 5 Text 0 0,First,#,cb_2018_us_county_500k,GEOID,0,5;NAME "NAME" true true false 100 Text 0 0,First,#,cb_2018_us_county_500k,NAME,0,100;LSAD "LSAD" true true false 2 Text 0 0,First,#,cb_2018_us_county_500k,LSAD,0,2;ALAND "ALAND" true true false 8 Double 0 0,First,#,cb_2018_us_county_500k,ALAND,-1,-1;AWATER "AWATER" true true false 8 Double 0 0,First,#,cb_2018_us_county_500k,AWATER,-1,-1;Shape_Length "Shape_Length" false true true 8 Double 0 0,First,#,cb_2018_us_county_500k,Shape_Length,-1,-1;Shape_Area "Shape_Area" false true true 8 Double 0 0,First,#,cb_2018_us_county_500k,Shape_Area,-1,-1', None)
+#Step 3 Select wetlands in Beltrami COunty
+arcpy.management.SelectLayerByLocation("MN_Wetlands", "INTERSECT", "AOI_Beltrami", None, "NEW_SELECTION", "NOT_INVERT")
+#Step4 Unselect open water and reivers
+arcpy.management.SelectLayerByAttribute("MN_Wetlands", "SUBSET_SELECTION", "WETLAND_TYPE <> 'Lake' And WETLAND_TYPE <> ''", None)
+#Step3b export
+arcpy.conversion.ExportFeatures("MN_Wetlands", r"C:\Users\mi2392pb\OneDrive - Minnesota State\Advanced GIS\A5_MSchoonover\MN_geodatabase_wetlands.gdb\Wetlands_Beltrami", '', "NOT_USE_ALIAS", 'ATTRIBUTE "ATTRIBUTE" true true false 15 Text 0 0,First,#,MN_Wetlands,ATTRIBUTE,0,15;WETLAND_TYPE "WETLAND_TYPE" true true false 50 Text 0 0,First,#,MN_Wetlands,WETLAND_TYPE,0,50;ACRES "ACRES" true true false 8 Double 0 0,First,#,MN_Wetlands,ACRES,-1,-1;NWI_ID "NWI_ID" true true false 255 Text 0 0,First,#,MN_Wetlands,NWI_ID,0,255;Shape_Length "Shape_Length" false true true 8 Double 0 0,First,#,MN_Wetlands,Shape_Length,-1,-1;Shape_Area "Shape_Area" false true true 8 Double 0 0,First,#,MN_Wetlands,Shape_Area,-1,-1', None)
+Step4 Convert to raster
+arcpy.EnvManager(outputCoordinateSystem='GEOGCS["GCS_North_American_1983",DATUM["D_North_American_1983",SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]', snapRaster="Annual_NLCD_LndCov_2024_CU_C1V1.tif", extent='-95.6023150001371 47.4096129997402 -94.4142800003217 48.5403460001678 GEOGCS["GCS_North_American_1983",DATUM["D_North_American_1983",SPHEROID["GRS_1980",6378137.0,298.257222101]],PRIMEM["Greenwich",0.0],UNIT["Degree",0.0174532925199433]]', cellSize="Annual_NLCD_LndCov_2024_CU_C1V1.tif", mask="AOI_Beltrami"):
+    output_raster = arcpy.sa.RasterCalculator('Con(  ("Annual_NLCD_LndCov_2024_CU_C1V1.tif" == 21) |  ("Annual_NLCD_LndCov_2024_CU_C1V1.tif" == 22) |  ("Annual_NLCD_LndCov_2024_CU_C1V1.tif" == 23) |  ("Annual_NLCD_LndCov_2024_CU_C1V1.tif" == 24) |  ("Annual_NLCD_FctImp_2024_CU_C1V1.tif" >= 20),  1,   )'); output_raster.save(r"C:\Users\mi2392pb\OneDrive - Minnesota State\Advanced GIS\A5_MSchoonover\A5_MSchoonover.gdb\DevPress_Beltrami")
+
+
+
+In the Raster Calculator tool:
+
+Look at the Rasters / Raster Bands list on the left.
+
+Double-click:
+
+Annual_NLCD_LndCov_2024_CU_C1V1.tif
+
+Annual_NLCD_FctImp_2024_CU_C1V1.tif
+
+ArcGIS will insert the correct variable names automatically.
+
+Then paste the rest of the expression.
+
+Your final expression should look something like this (but use the exact names ArcGIS inserts):
+
+Con(
+((Annual_NLCD_LndCov_2024_CU_C1V1_tif >= 21) & (Annual_NLCD_LndCov_2024_CU_C1V1_tif <= 24)) |
+(Annual_NLCD_FctImp_2024_CU_C1V1_tif >= 20),
+1,
+0
+)
+
+Notice something important:
+
+ArcGIS often converts .tif to _tif internally.
+
+Example:
+
+Layer name in Contents	Raster Calculator variable
+Annual_NLCD_LndCov_2024_CU_C1V1.tif	Annual_NLCD_LndCov_2024_CU_C1V1_tif
+Quick Checklist
+
+Make sure:
+
+✔ Both rasters are added to the map
+✔ You double-clicked them from the Raster list
+✔ The expression uses exactly the inserted variable names
